@@ -1,0 +1,70 @@
+{
+  "name": "@ezstats/astro",
+  "version": "0.1.1",
+  "type": "module",
+  "description": "Astro integration and diagnostics fixture for ezStats analytics.",
+  "homepage": "https://github.com/ezStats-io/astro#readme",
+  "bin": {
+    "ezstats-astro": "./bin/ezstats-astro.mjs"
+  },
+  "files": [
+    "bin/ezstats-astro.mjs",
+    "src/",
+    "fixture/astro.config.mjs",
+    "fixture/claimable-state.mjs",
+    "fixture/verify.mjs",
+    "fixture/src/"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/integration.d.ts",
+      "default": "./src/integration.js"
+    },
+    "./browser": "./src/browser.js",
+    "./diagnostic": "./src/diagnostic.js"
+  },
+  "peerDependencies": {
+    "astro": "^6.4.8 || ^7.4.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser-fixture.mjs",
+    "fixture:build": "astro build --root fixture",
+    "fixture:serve": "node fixture/dist/server/entry.mjs",
+    "fixture:verify": "node fixture/verify.mjs",
+    "migration:capture": "node migration/run.mjs capture",
+    "migration:verify": "node migration/run.mjs verify"
+  },
+  "devDependencies": {
+    "@astrojs/node": "11.2.3",
+    "@emnapi/core": "2.0.0-beta.3",
+    "@emnapi/runtime": "2.0.0-beta.3",
+    "astro": "7.5.2",
+    "playwright": "1.63.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ezStats-io/astro.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ezStats-io/astro/issues"
+  },
+  "keywords": [
+    "astro-integration",
+    "withastro",
+    "analytics",
+    "ezstats",
+    "clientrouter"
+  ],
+  "overrides": {
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    },
+    "domutils": "4.1.2"
+  }
+}

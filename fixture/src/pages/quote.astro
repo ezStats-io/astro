@@ -1,0 +1,110 @@
+---
+import { acceptQuote } from '../lib/quote.js';
+import { deployedClaimableState } from '../../claimable-state.mjs';
+
+const release = import.meta.env.PUBLIC_EZSTATS_FIXTURE_RELEASE;
+const migration = import.meta.env.PUBLIC_EZSTATS_FIXTURE_MIGRATION === 'true';
+if (Astro.request.method === 'POST') {
+    const deployment = import.meta.env.EZSTATS_CLAIMABLE_DEPLOYMENT;
+    const claimable = deployment ? deployedClaimableState(deployment) : null;
+    return acceptQuote(Astro.request, {
+        origin: deployment?.origin ?? import.meta.env.PUBLIC_EZSTATS_FIXTURE_ORIGIN,
+        collector: deployment?.collector ?? import.meta.env.PUBLIC_EZSTATS_FIXTURE_COLLECTOR,
+        release,
+        goalId: process.env.ASTRO_DIAGNOSTIC_GOAL_ID,
+        secret: deployment ? claimable?.fixture_secret : process.env.ASTRO_DIAGNOSTIC_FIXTURE_SECRET,
+        claimable: !!deployment,
+    });
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+if (!migration) Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+---
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {!migration && <meta name="robots" content="noindex, nofollow" />}
+        {migration && <link rel="canonical" href={new URL('/quote/', Astro.site).href} />}
+        {migration && <script is:inline type="application/x-fixture" src="https://www.googletagmanager.com/gtag/js?id=G-EZSTATSTEST"></script>}
+        <meta name="ezstats-release" content={release} />
+        <title>ezStats Astro quote fixture</title>
+        <script is:inline>
+            window.ezStatsAstroConsent = sessionStorage.getItem('ezstats-fixture-consent') === 'granted';
+        </script>
+    </head>
+    <body>
+        <main>
+            <h1>Astro quote fixture</h1>
+            <p>This form submits only a synthetic diagnostic. It never sends a customer message.</p>
+            <button id="grant-analytics" type="button">Enable analytics for this fixture</button>
+            <output id="pageview-result" aria-live="polite"></output>
+            <form method="post" action="/quote/" id="quote-fixture">
+                <label for="scenario">Test case</label>
+                <select id="scenario" name="scenario">
+                    <option value="invalid">Invalid request</option>
+                    <option value="accepted">Accepted request</option>
+                </select>
+                <button>Submit test quote</button>
+                <output id="quote-result" aria-live="polite"></output>
+            </form>
+        </main>
+        <script>
+            import { diagnosticRun, hasDiagnosticConsent } from '@ezstats/astro/diagnostic';
+
+            document.addEventListener('ezstats:astro-diagnostic-pageview', event => {
+                const output = document.querySelector<HTMLOutputElement>('#pageview-result');
+                if (output && event instanceof CustomEvent) {
+                    output.dataset.evidenceId = event.detail;
+                    output.value = 'Diagnostic pageview recorded';
+                }
+            });
+
+            document.querySelector('#grant-analytics')?.addEventListener('click', () => {
+                sessionStorage.setItem('ezstats-fixture-consent', 'granted');
+                window.ezStatsAstroConsent = true;
+                document.dispatchEvent(new Event('ezstats:astro-consent'));
+            });
+
+            let submissionId: string | undefined;
+            const form = document.querySelector<HTMLFormElement>('#quote-fixture');
+            const result = document.querySelector<HTMLOutputElement>('#quote-result');
+            form?.addEventListener('submit', async event => {
+                event.preventDefault();
+                const run = diagnosticRun();
+                if (!run || !result || !hasDiagnosticConsent()) return;
+                submissionId ??= crypto.randomUUID();
+                result.value = 'Submitting';
+                delete result.dataset.evidenceId;
+                delete result.dataset.submissionId;
+
+                const input = new FormData(form);
+                try {
+                    const reply = await fetch('/quote/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            run_id: run.id,
+                            run_token: run.token,
+                            submission_id: submissionId,
+                            scenario: input.get('scenario'),
+                        }),
+                        credentials: 'omit',
+                        referrerPolicy: 'no-referrer',
+                        redirect: 'error',
+                    });
+                    const outcome = await reply.json();
+                    if (reply.ok && outcome.accepted === true) {
+                        result.dataset.evidenceId = outcome.evidence_id;
+                        result.dataset.submissionId = outcome.submission_id;
+                        result.value = 'Quote accepted';
+                    } else {
+                        result.value = 'Quote rejected';
+                    }
+                } catch {
+                    result.value = 'Quote unavailable';
+                }
+            });
+        </script>
+    </body>
+</html>

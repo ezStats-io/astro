@@ -1,0 +1,23 @@
+[
+  {
+    "source_path": "/services/web-design/",
+    "target_path": "/web-design/",
+    "behavior": "redirect",
+    "expected_status": 308,
+    "indexable": true
+  },
+  {
+    "source_path": "/request-quote/",
+    "target_path": "/quote/",
+    "behavior": "quote",
+    "expected_status": 200,
+    "indexable": true
+  },
+  {
+    "source_path": "/thank-you/",
+    "target_path": null,
+    "behavior": "retire",
+    "expected_status": 410,
+    "indexable": false
+  }
+]

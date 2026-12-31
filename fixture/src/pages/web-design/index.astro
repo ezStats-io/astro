@@ -1,0 +1,20 @@
+---
+if (import.meta.env.PUBLIC_EZSTATS_FIXTURE_MIGRATION !== 'true') return new Response(null, { status: 404 });
+---
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="canonical" href={new URL('/web-design/', Astro.site).href} />
+        <title>Web design</title>
+        <script is:inline type="application/x-fixture" src="https://www.googletagmanager.com/gtag/js?id=G-EZSTATSTEST"></script>
+    </head>
+    <body>
+        <main>
+            <h1>Web design</h1>
+            <p>Website design and development services.</p>
+            <a href="/quote/">Request a quote</a>
+        </main>
+    </body>
+</html>
